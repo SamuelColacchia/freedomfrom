@@ -164,20 +164,21 @@ EOF
 # first, Xcode 27 the second), and wakes an idle Wi-Fi phone rather than
 # calling it absent. Unset, it takes the one phone there is.
 #
-# install_on_device DIR CONTAINER SCHEME [XCODEBUILD-ARGS...]: DIR is the project
-# macbridge mirrors, so the product and the probes never share a derived-data
-# directory. CONTAINER is the .xcodeproj or .xcworkspace inside it.
-install_on_device() {
+need_macbridge() {
+  if ! command -v "$MACBRIDGE" >/dev/null 2>&1; then
+    echo "scripts/mac needs macbridge's 'mac' on PATH (~/projects/macbridge, bin/mac) to sign." >&2
+    return 3
+  fi
+}
+
+# archive_signed DIR CONTAINER SCHEME [XCODEBUILD-ARGS...]: archive DIR's SCHEME
+# for any iOS device, signed unattended, to DIR's derived/SCHEME.xcarchive on the
+# Mac. DIR is the project macbridge mirrors, so the product and the probes never
+# share a derived-data directory. CONTAINER is the .xcodeproj or .xcworkspace.
+archive_signed() {
   local dir=$1 container=$2 scheme=$3; shift 3
   local kind=-project
   [[ "$container" == *.xcworkspace ]] && kind=-workspace
-  if ! command -v "$MACBRIDGE" >/dev/null 2>&1; then
-    echo "scripts/mac needs macbridge's 'mac' on PATH (~/projects/macbridge, bin/mac) to reach a device." >&2
-    return 3
-  fi
-  local row
-  row=$(MAC_HOST="$HOST" MAC_DEVICE="$DEVICE" "$MACBRIDGE" phone which) || return 4
-  printf '  using %s (%s, iOS %s)\n' "$(cut -f2 <<<"$row")" "$(cut -f1 <<<"$row")" "$(cut -f3 <<<"$row")" >&2
 
   # Seconds, against an archive that is a minute: say now if signing is broken.
   if ! MAC_HOST="$HOST" "$MACBRIDGE" signing status >/dev/null; then
@@ -190,6 +191,18 @@ install_on_device() {
     -destination 'generic/platform=iOS' \
     -archivePath "../derived/$scheme.xcarchive" \
     "$@" archive
+}
+
+# install_on_device DIR CONTAINER SCHEME [XCODEBUILD-ARGS...]: archive_signed,
+# then install the archived app on the phone.
+install_on_device() {
+  local dir=$1 scheme=$3
+  need_macbridge || return
+  local row
+  row=$(MAC_HOST="$HOST" MAC_DEVICE="$DEVICE" "$MACBRIDGE" phone which) || return 4
+  printf '  using %s (%s, iOS %s)\n' "$(cut -f2 <<<"$row")" "$(cut -f1 <<<"$row")" "$(cut -f3 <<<"$row")" >&2
+
+  archive_signed "$@"
   MAC_HOST="$HOST" MAC_DEVICE="$(cut -f1 <<<"$row")" "$MACBRIDGE" phone install \
     "$(basename "$dir")/derived/$scheme.xcarchive/Products/Applications/$scheme.app"
 }
@@ -199,6 +212,27 @@ cmd_device() {
   local pass=()
   [[ -n "$PASS" ]] && pass=("$PASS")
   install_on_device "$REPO" "$SCHEME.xcodeproj" "$SCHEME" ${pass[@]+"${pass[@]}"}
+}
+
+# Archive the Release build and hand it to App Store Connect for TestFlight.
+# ExportOptions.plist says how: App Store distribution, uploaded by xcodebuild
+# itself with the macbridge API key, cloud-managed distribution signing, and a
+# build number Xcode raises past the highest one App Store Connect already has,
+# so no counter lives in this repo. Processing takes minutes after the upload;
+# App Store Connect's TestFlight tab, or its API, says when the build is ready.
+cmd_testflight() {
+  # ADR 0001: the product has no release control, so a build carrying one must
+  # never reach a tester. Refused outright, not announced.
+  if [[ -n "$PASS" ]]; then
+    echo "FREEDOMFROM_HARDWARE_PASS is set; a build with a release control never goes to TestFlight." >&2
+    echo "  unset FREEDOMFROM_HARDWARE_PASS" >&2
+    return 2
+  fi
+  need_macbridge || return
+  archive_signed "$REPO" "$SCHEME.xcodeproj" "$SCHEME"
+  MAC_HOST="$HOST" "$MACBRIDGE" xcb -C "$REPO" --sign -- \
+    -exportArchive -archivePath "../derived/$SCHEME.xcarchive" \
+    -exportPath ../derived/testflight -exportOptionsPlist ExportOptions.plist
 }
 
 # A probe under probes/: its own project, bundle and stores, so it installs
@@ -228,6 +262,9 @@ scripts/mac VERB — run the build on $HOST. Every verb syncs first.
   rawlog [lines]   tail the unfiltered xcodebuild log.
   device           archive, sign and install on the phone, unattended, through
                    macbridge. FREEDOMFROM_DEVICE picks when several are paired.
+  testflight       archive the Release build and upload it to App Store Connect
+                   for TestFlight, unattended, through macbridge's API key.
+                   Refuses a build carrying the hardware-pass release control.
   probe [NAME]     archive, sign and install a probe the same way: filter-capacity
                    (#80, the default), url-filter (#83) or app-block. See the
                    probe's README.md or PROBE.md.
@@ -250,6 +287,7 @@ case "${1:-help}" in
   log)    shift; cmd_log "$@" ;;
   rawlog) shift; cmd_rawlog "$@" ;;
   device) shift; cmd_device ;;
+  testflight) shift; cmd_testflight ;;
   probe)  shift; cmd_probe "$@" ;;
   clean)  shift; cmd_clean ;;
   help|-h|--help) cmd_help ;;

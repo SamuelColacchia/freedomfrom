@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Read by `scripts/mac testflight`: export the archive for App Store
+	     distribution and let xcodebuild upload it to App Store Connect. -->
+	<key>method</key>
+	<string>app-store-connect</string>
+	<key>destination</key>
+	<string>upload</string>
+	<key>teamID</key>
+	<string>6989TSP54U</string>
+	<!-- Automatic, so -allowProvisioningUpdates makes the App Store profiles and
+	     attaches Family Controls, which the App Store Connect API cannot (#10). -->
+	<key>signingStyle</key>
+	<string>automatic</string>
+	<!-- Every upload needs a build number above the last one. Xcode reads the
+	     highest from App Store Connect and raises past it, so none is kept here. -->
+	<key>manageAppVersionAndBuildNumber</key>
+	<true/>
+	<key>uploadSymbols</key>
+	<true/>
+</dict>
+</plist>
