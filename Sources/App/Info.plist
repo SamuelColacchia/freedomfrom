@@ -20,6 +20,11 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<!-- Export compliance, answered once here rather than per upload. The app's
+	     only cryptography is a SHA-256 digest of the unlock code (hashing, not
+	     encryption) and what iOS itself provides (Keychain, TLS), all exempt. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Only you can see what your commitments block.</string>
 	<key>LSRequiresIPhoneOS</key>

@@ -20,6 +20,7 @@ scripts/mac shot [file]    # capture what the simulator is showing right now
 scripts/mac log [mins]     # re-read those log lines without rebuilding
 scripts/mac rawlog [lines] # tail the unfiltered xcodebuild log
 scripts/mac device         # archive, sign and install on the phone. Unattended.
+scripts/mac testflight     # archive Release, upload to App Store Connect. Unattended.
 scripts/mac clean          # drop the derived-data cache and the generated project
 ```
 
