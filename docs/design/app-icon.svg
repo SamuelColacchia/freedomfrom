@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The app icon's source. A commitment running to its deadline: ink up to now,
+     the faint remainder, and the deadline standing at the end of the line.
+     Colours are Quiet.background, ink, faint and quieted (Sources/App/Quiet.swift).
+     Every edge sits on a whole pixel at 1024, so the PNGs in
+     Sources/App/Assets.xcassets/AppIcon.appiconset are this geometry exactly:
+     AppIcon.png opaque, AppIcon-Dark.png without the background, and
+     AppIcon-Tinted.png on pure black. Change this file and those three together. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect id="background" width="1024" height="1024" fill="#0A0A0B"/>
+  <rect id="remaining" x="549" y="492" width="273" height="40" fill="#4D4D51"/>
+  <rect id="elapsed" x="202" y="492" width="347" height="40" fill="#EDEDED"/>
+  <rect id="deadline" x="782" y="392" width="40" height="240" fill="#8D8D90"/>
+</svg>
